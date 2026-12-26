@@ -13,6 +13,8 @@ export const config = {
   adminEmail: (env.ADMIN_EMAIL || '').toLowerCase(),
   adminPassword: env.ADMIN_PASSWORD || '',
   ballIntervalMs: num(env.BALL_INTERVAL_MS, 2500),
+  // Old balls are pruned so a 24x7 demo does not fill a small database. 0 keeps everything.
+  retainBalls: num(env.RETAIN_BALLS, 50000),
   simEnabled: env.SIM_ENABLED !== 'false',
   llm: {
     baseUrl: (env.LLM_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, ''),

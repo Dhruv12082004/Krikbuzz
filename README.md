@@ -27,7 +27,9 @@ template commentary, keyword-based Ask, and local-filter moderation only.
 4. Check it: `npm run loadtest -- https://YOUR-APP.onrender.com 50 60`
 
 A free Render service sleeps when idle, so open the link (or use an uptime monitor on `/api/health`) before testing.
-Running 24x7 writes about 35,000 balls a day; watch the database's storage quota.
+Running 24x7 writes about 35,000 balls a day. To fit a small database, only the newest 50,000 are kept
+(about 1.4 days), pruned at each innings end. Set `RETAIN_BALLS=0` to keep everything. A database that bills
+compute hours will also use them for as long as the simulator runs.
 
 ## Architecture
 ```
@@ -52,7 +54,7 @@ admin /simulate ─────────┴─> record(): one Postgres transa
 | `GET /api/health` | | |
 | `POST /api/auth/signup`, `/login` | | returns `{token, user}` |
 | `GET /api/matches`, `/:id`, `/:id/scorecard` | | `score.nextOver` is the over open for predictions |
-| `GET /api/matches/:id/balls?since=` | | up to 5000 per call, `hasMore` says to ask again |
+| `GET /api/matches/:id/balls?since=` | | every retained ball after `since`, up to 5000 per call; `hasMore` says to ask again |
 | `POST /api/matches/:id/predictions` | fan | `{innings, over, bucket}`; `over` counts from 1; 409 if locked or repeated |
 | `GET /:id/leaderboard`, `/:id/chat` | optional | |
 | `POST /:id/chat` | fan | 400 invalid, 422 moderated, 429 over 5 per 10 s |

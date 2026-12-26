@@ -3,6 +3,7 @@ import { pool, query, tx } from './db.js';
 import { applyDelivery, newMatch, scoreboard } from './engine.js';
 import { pointsFor } from './scoring.js';
 import { publish } from './bus.js';
+import { config } from './config.js';
 
 export const DEMO_ID = 'demo';
 const listeners = [];
@@ -71,6 +72,9 @@ export async function record(matchId, delivery) {
       }
     }
     if (inningsEnded) {
+      if (config.retainBalls > 0) {
+        await c.query('DELETE FROM balls WHERE match_id=$1 AND seq<=$2', [matchId, seq - config.retainBalls]);
+      }
       // Overs that will now never be bowled.
       await c.query(
         `UPDATE predictions SET status='void', points=0
