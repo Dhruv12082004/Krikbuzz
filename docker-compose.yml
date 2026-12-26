@@ -1,0 +1,32 @@
+# docker compose up --build            -> one instance on :3000
+# docker compose --profile scale up    -> a second instance on :3001 (shared Redis)
+x-app: &app
+  build: .
+  environment:
+    DATABASE_URL: postgres://postgres:postgres@db:5432/krikbuzz
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: ${JWT_SECRET:-change-me-local-only}
+    ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@krikbuzz.local}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  app:
+    <<: *app
+    ports: ['3000:3000']
+  app2:
+    <<: *app
+    ports: ['3001:3000']
+    profiles: [scale]
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: krikbuzz }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ['CMD', 'pg_isready', '-U', 'postgres'], interval: 2s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+volumes:
+  pgdata:
